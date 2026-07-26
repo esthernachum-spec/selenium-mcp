@@ -1,23 +1,26 @@
-# selenium-mcp
-Standalone offline Windows .exe build of mcp-selenium (Node SEA) — explicit driver paths via drivers-config.json, no network/Selenium Manager dependency.
+# mcp-selenium
+
+בנייה עצמאית (offline) של שרת MCP ל-Selenium, כקובץ EXE בודד לוינדוס
+(Node.js Single Executable Application) — נתיבי WebDriver מוגדרים במפורש
+דרך `drivers-config.json`, ללא כל תלות ברשת או ב-Selenium Manager.
 
 ---
 
-# קוד המקור של mcp-selenium.exe
+## קוד המקור של mcp-selenium.exe
 
-## קבצים
+### קבצים
 
 - **`mcp-selenium-patched-source.mjs`** —
   קוד המקור המלא של השרת, כפי שנארז בפועל ל-`mcp-selenium.exe`. קובץ זה קריא
   לגמרי (לא minified), וזהו ה-fork העצמאי שממנו ממשיכים קדימה.
 
-## מקור
+### מקור
 
 הפרויקט מבוסס במקור על [`@angiejones/mcp-selenium`](https://github.com/angiejones/mcp-selenium)
 (גרסה 0.2.3), עם השינויים המפורטים למטה. זהו fork עצמאי — אין תלות בקוד
 המקורי או בחבילת ה-npm שלו לצורך תחזוקה או בנייה מחדש.
 
-## מה שונה מהמקור, ולמה
+### מה שונה מהמקור, ולמה
 
 | # | שינוי | סיבה |
 |---|---|---|
@@ -32,16 +35,38 @@ Standalone offline Windows .exe build of mcp-selenium (Node SEA) — explicit dr
 get_element_text, take_screenshot, cookies, alerts, diagnostics וכו') —
 **זהה לחלוטין** למקור, ללא כל שינוי.
 
-## איך בונים ממנו EXE
+### איך בונים ממנו EXE
 
-1. להתקין תלויות: `npm install @modelcontextprotocol/sdk selenium-webdriver zod`
-2. לאגד עם esbuild:
-   `esbuild mcp-selenium-patched-source.mjs --bundle --platform=node --format=cjs --outfile=bundle.cjs`
-3. ליצור blob של Node.js Single Executable Application:
-   `node --experimental-sea-config sea-config.json`
-4. להטמיע את ה-blob לתוך עותק של `node.exe` עם postject:
-   `postject mcp-selenium.exe NODE_SEA_BLOB sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2`
+1. **התקנת תלויות:**
+   ```
+   npm install @modelcontextprotocol/sdk selenium-webdriver zod esbuild
+   ```
 
-`drivers-config.json` (לא כלול בריפו זה — הוא חלק מחבילת ההפצה) חייב לשבת
-לצד `mcp-selenium.exe` בזמן ריצה, עם נתיבים לקבצי ה-WebDriver המתאימים
-לכל דפדפן.
+2. **איגוד (bundle) לקובץ CommonJS יחיד עם esbuild:**
+   ```
+   npx esbuild mcp-selenium-patched-source.mjs --bundle --platform=node --format=cjs --target=node20 --outfile=bundle.cjs
+   ```
+
+3. **יצירת קובץ הגדרות ל-Node.js Single Executable Application** — `sea-config.json`:
+   ```json
+   {
+     "main": "bundle.cjs",
+     "output": "sea-prep.blob",
+     "disableExperimentalSEAWarning": true
+   }
+   ```
+   ולאחר מכן:
+   ```
+   node --experimental-sea-config sea-config.json
+   ```
+
+4. **העתקת node.exe והטמעת ה-blob בתוכו** (postject):
+   ```
+   node -e "require('fs').copyFileSync(process.execPath, 'mcp-selenium.exe')"
+   npx postject mcp-selenium.exe NODE_SEA_BLOB sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2 --overwrite
+   ```
+
+5. **הנחת `drivers-config.json` לצד ה-exe** (לא כלול בריפו זה — הוא חלק מחבילת
+   ההפצה, לא מהקוד), עם נתיבים לקבצי ה-WebDriver המתאימים לכל דפדפן. ללא
+   הקובץ הזה, כל קריאה ל-`start_browser` תיכשל עם שגיאה ברורה במקום לנסות
+   לגשת לרשת.
