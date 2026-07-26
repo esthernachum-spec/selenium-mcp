@@ -7,20 +7,15 @@ Standalone offline Windows .exe build of mcp-selenium (Node SEA) — explicit dr
 
 ## קבצים
 
-- **`original-server.js`** / **`original-accessibility-snapshot.js`** / **`original-package.json`** —
-  העתק מדויק וללא שינוי של הקבצים המקוריים מחבילת ה-npm
-  `@angiejones/mcp-selenium@0.2.3` (https://github.com/angiejones/mcp-selenium).
-
 - **`mcp-selenium-patched-source.mjs`** —
-  התוצאה **בפועל** שנארזה ל-`mcp-selenium.exe`. זהו `original-server.js` לאחר
-  החלת השינויים המתוארים למטה. קובץ זה קריא לגמרי (לא minified) — כל הקוד של
-  הכלים (start_browser, navigate, interact וכו') זהה למקור.
+  קוד המקור המלא של השרת, כפי שנארז בפועל ל-`mcp-selenium.exe`. קובץ זה קריא
+  לגמרי (לא minified), וזהו ה-fork העצמאי שממנו ממשיכים קדימה.
 
-- **`build-patches.cjs`** —
-  סקריפט Node.js שמייצר את `mcp-selenium-patched-source.mjs` מתוך
-  `original-server.js` בצורה **אוטומטית ובת-שחזור** (לא נערך ידנית). מריצים
-  אותו עם `node build-patches.cjs` כדי לשחזר בדיוק את אותה תוצאה, גם אם
-  מעדכנים בעתיד לגרסה חדשה יותר של החבילה המקורית.
+## מקור
+
+הפרויקט מבוסס במקור על [`@angiejones/mcp-selenium`](https://github.com/angiejones/mcp-selenium)
+(גרסה 0.2.3), עם השינויים המפורטים למטה. זהו fork עצמאי — אין תלות בקוד
+המקורי או בחבילת ה-npm שלו לצורך תחזוקה או בנייה מחדש.
 
 ## מה שונה מהמקור, ולמה
 
@@ -37,11 +32,16 @@ Standalone offline Windows .exe build of mcp-selenium (Node SEA) — explicit dr
 get_element_text, take_screenshot, cookies, alerts, diagnostics וכו') —
 **זהה לחלוטין** למקור, ללא כל שינוי.
 
-## איך זה נארז בפועל ל-EXE (לצורך שחזור מלא)
+## איך בונים ממנו EXE
 
-1. `node build-patches.cjs` → מייצר את `mcp-selenium-patched-source.mjs`.
-2. `esbuild mcp-selenium-patched-source.mjs --bundle --platform=node --format=cjs --outfile=bundle.cjs` →
-   מאגד את הקובץ יחד עם כל התלויות שלו (`selenium-webdriver`, `@modelcontextprotocol/sdk`, `zod`) לקובץ CJS בודד.
-3. `node --experimental-sea-config sea-config.json` → יוצר blob של Node.js Single Executable Application.
-4. `postject mcp-selenium.exe NODE_SEA_BLOB sea-prep.blob --sentinel-fuse ...` →
-   מטמיע את ה-blob לתוך עותק של `node.exe`, ומייצר את `mcp-selenium.exe` הסופי.
+1. להתקין תלויות: `npm install @modelcontextprotocol/sdk selenium-webdriver zod`
+2. לאגד עם esbuild:
+   `esbuild mcp-selenium-patched-source.mjs --bundle --platform=node --format=cjs --outfile=bundle.cjs`
+3. ליצור blob של Node.js Single Executable Application:
+   `node --experimental-sea-config sea-config.json`
+4. להטמיע את ה-blob לתוך עותק של `node.exe` עם postject:
+   `postject mcp-selenium.exe NODE_SEA_BLOB sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2`
+
+`drivers-config.json` (לא כלול בריפו זה — הוא חלק מחבילת ההפצה) חייב לשבת
+לצד `mcp-selenium.exe` בזמן ריצה, עם נתיבים לקבצי ה-WebDriver המתאימים
+לכל דפדפן.
