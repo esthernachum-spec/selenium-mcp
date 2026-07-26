@@ -1,53 +1,56 @@
 # mcp-selenium
 
-בנייה עצמאית (offline) של שרת MCP ל-Selenium, כקובץ EXE בודד לוינדוס
-(Node.js Single Executable Application) — נתיבי WebDriver מוגדרים במפורש
-דרך `drivers-config.json`, ללא כל תלות ברשת או ב-Selenium Manager.
+Standalone offline Windows build of a Selenium MCP server, packaged as a
+single `.exe` (Node.js Single Executable Application) — WebDriver paths are
+resolved explicitly via `drivers-config.json`, with no network dependency
+or reliance on Selenium Manager.
 
 ---
 
-## קוד המקור של mcp-selenium.exe
+## Source code for mcp-selenium.exe
 
-### קבצים
+### Files
 
 - **`mcp-selenium-patched-source.mjs`** —
-  קוד המקור המלא של השרת, כפי שנארז בפועל ל-`mcp-selenium.exe`. קובץ זה קריא
-  לגמרי (לא minified), וזהו ה-fork העצמאי שממנו ממשיכים קדימה.
+  The full server source code, exactly as bundled into `mcp-selenium.exe`.
+  Fully readable (not minified) — this is the standalone fork this project
+  continues from.
 
-### מקור
+### Origin
 
-הפרויקט מבוסס במקור על [`@angiejones/mcp-selenium`](https://github.com/angiejones/mcp-selenium)
-(גרסה 0.2.3), עם השינויים המפורטים למטה. זהו fork עצמאי — אין תלות בקוד
-המקורי או בחבילת ה-npm שלו לצורך תחזוקה או בנייה מחדש.
+Originally based on [`@angiejones/mcp-selenium`](https://github.com/angiejones/mcp-selenium)
+(v0.2.3), with the changes listed below. This is an independent fork — there
+is no dependency on the original source or its npm package for maintenance
+or rebuilding.
 
-### מה שונה מהמקור, ולמה
+### What changed from the original, and why
 
-| # | שינוי | סיבה |
+| # | Change | Reason |
 |---|---|---|
-| 1 | תוכן `accessibility-snapshot.js` הוטמע כמחרוזת בקוד, במקום `readFileSync` על קובץ יחסי | בתוך EXE ארוז אין את מבנה התיקיות המקורי של הפרויקט — קריאת קובץ יחסי הייתה נכשלת |
-| 2 | מספר הגרסה (`"0.2.3"`) הוטמע ישירות בקוד, במקום קריאה מ-`package.json` | אותה סיבה — אין `package.json` זמין בזמן ריצה בתוך ה-EXE |
-| 3 | כל הקוד שאחרי הייבוא (`import`) עטוף ב-`async function main() { ... }` במקום להשתמש ב-`await` ברמת המודול | Node.js Single Executable Application (השיטה הרשמית לאריזת EXE) דורש CommonJS, שלא תומך ב-top-level await |
-| 4 | נוספו הפונקציות `loadDriversConfig()` ו-`resolveDriverPath()`, שקוראות את `drivers-config.json` מהתיקייה של ה-exe | זהו המנגנון שמחליף את "Selenium Manager" — קביעת נתיב driver מפורש, ללא צורך ברשת |
-| 5 | בכל אחד ממקרי `chrome`/`edge`/`firefox` נוספה קריאה ל-`.setChromeService(...)` / `.setEdgeService(...)` / `.setFirefoxService(...)` עם הנתיב מ-#4 | מכריח את Selenium להשתמש בדרייבר שהוגדר, ומונע ניסיון גישה לרשת |
-| 6 | `.forBrowser('edge')` תוקן ל-`.forBrowser('MicrosoftEdge')` | **תיקון באג אמיתי בחבילה המקורית** — הקבוע הפנימי של selenium-webdriver בשם `Browser.EDGE` שווה ל-`'MicrosoftEdge'` ולא `'edge'`, כך שההשוואה הפנימית מעולם לא הצליחה, וכל קריאה ל-Edge נכשלה עם השגיאה `Do not know how to build driver: edge`, ללא קשר לאריזה ל-EXE |
+| 1 | `accessibility-snapshot.js` content is inlined as a string literal, instead of `readFileSync` on a relative path | A bundled EXE has no original project folder structure — the relative file read would fail |
+| 2 | Version string (`"0.2.3"`) is inlined directly, instead of reading `package.json` | Same reason — no `package.json` available at runtime inside the EXE |
+| 3 | All code after the imports is wrapped in `async function main() { ... }` instead of using module-level `await` | Node.js Single Executable Applications (the official EXE packaging method) require CommonJS, which doesn't support top-level await |
+| 4 | Added `loadDriversConfig()` and `resolveDriverPath()`, which read `drivers-config.json` from the exe's own folder | This is the mechanism that replaces "Selenium Manager" — explicit driver path resolution, no network required |
+| 5 | Each of the `chrome`/`edge`/`firefox` cases now calls `.setChromeService(...)` / `.setEdgeService(...)` / `.setFirefoxService(...)` with the path from #4 | Forces Selenium to use the configured driver, and prevents any network access attempt |
+| 6 | `.forBrowser('edge')` fixed to `.forBrowser('MicrosoftEdge')` | **Fixes a real bug in the original package** — selenium-webdriver's internal `Browser.EDGE` constant equals `'MicrosoftEdge'`, not `'edge'`, so the internal comparison never matched and every Edge launch failed with `Do not know how to build driver: edge`, regardless of EXE packaging |
 
-שאר הלוגיקה — כל הכלים שנחשפים דרך MCP (navigate, interact, send_keys,
-get_element_text, take_screenshot, cookies, alerts, diagnostics וכו') —
-**זהה לחלוטין** למקור, ללא כל שינוי.
+Everything else — every tool exposed via MCP (navigate, interact, send_keys,
+get_element_text, take_screenshot, cookies, alerts, diagnostics, etc.) —
+is **unchanged** from the original.
 
-### איך בונים ממנו EXE
+### How to build the EXE from this source
 
-1. **התקנת תלויות:**
+1. **Install dependencies:**
    ```
    npm install @modelcontextprotocol/sdk selenium-webdriver zod esbuild
    ```
 
-2. **איגוד (bundle) לקובץ CommonJS יחיד עם esbuild:**
+2. **Bundle into a single CommonJS file with esbuild:**
    ```
    npx esbuild mcp-selenium-patched-source.mjs --bundle --platform=node --format=cjs --target=node20 --outfile=bundle.cjs
    ```
 
-3. **יצירת קובץ הגדרות ל-Node.js Single Executable Application** — `sea-config.json`:
+3. **Create the Node.js Single Executable Application config** — `sea-config.json`:
    ```json
    {
      "main": "bundle.cjs",
@@ -55,18 +58,19 @@ get_element_text, take_screenshot, cookies, alerts, diagnostics וכו') —
      "disableExperimentalSEAWarning": true
    }
    ```
-   ולאחר מכן:
+   then:
    ```
    node --experimental-sea-config sea-config.json
    ```
 
-4. **העתקת node.exe והטמעת ה-blob בתוכו** (postject):
+4. **Copy node.exe and inject the blob into it** (postject):
    ```
    node -e "require('fs').copyFileSync(process.execPath, 'mcp-selenium.exe')"
    npx postject mcp-selenium.exe NODE_SEA_BLOB sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2 --overwrite
    ```
 
-5. **הנחת `drivers-config.json` לצד ה-exe** (לא כלול בריפו זה — הוא חלק מחבילת
-   ההפצה, לא מהקוד), עם נתיבים לקבצי ה-WebDriver המתאימים לכל דפדפן. ללא
-   הקובץ הזה, כל קריאה ל-`start_browser` תיכשל עם שגיאה ברורה במקום לנסות
-   לגשת לרשת.
+5. **Place `drivers-config.json` next to the exe** (not included in this
+   repo — it belongs to the distribution package, not the source), with
+   paths to the matching WebDriver executable for each browser. Without it,
+   every `start_browser` call fails with a clear error instead of attempting
+   any network access.
